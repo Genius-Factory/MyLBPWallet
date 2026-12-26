@@ -63,7 +63,10 @@ function transactionInput(body) {
   return { title, amount, currency, type, date, notes: body.notes?.trim() || null };
 }
 function integer(value, fallback, max) {
-  if (value === undefined) return fallback;
+  if (value === undefined)
+  {
+      return fallback;
+  } 
   if (!/^\d+$/.test(String(value)) || !Number.isSafeInteger(Number(value)) || Number(value) < 1 || Number(value) > max) throw badRequest('Invalid page, limit, or transaction ID.');
   return Number(value);
 }

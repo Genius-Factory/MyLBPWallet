@@ -13,7 +13,10 @@ async function migrate(pool) {
     ];
     for (const [version, filename] of migrations) {
       const existing = await client.query('SELECT version FROM schema_migrations WHERE version = $1', [version]);
-      if (existing.rowCount) continue;
+      if (existing.rowCount)
+      {
+          continue;
+      } 
       await client.query(await fs.readFile(filename, 'utf8'));
       await client.query('INSERT INTO schema_migrations(version) VALUES ($1)', [version]);
       console.log(`Applied migration ${version}`);

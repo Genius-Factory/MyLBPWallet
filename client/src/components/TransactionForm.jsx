@@ -21,7 +21,11 @@ export default function TransactionForm({ api, month, editing, rate, onSaved, on
     onBusy(true)
     setError('')
     try {
-      if (editing) await api.put(`/api/transactions/${editing.id}`, form)
+      if (editing)
+      {
+        await api.put(`/api/transactions/${editing.id}`, form)
+      }
+         
       else await api.post('/api/transactions', form)
       onSaved(form.date.slice(0, 7))
       if (!editing) setForm(current => ({ ...current, title: '', amount: '', notes: '' }))

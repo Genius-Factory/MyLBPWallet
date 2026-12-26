@@ -63,8 +63,15 @@ beforeEach(async () => {
   if (pool) { await pool.query('TRUNCATE users CASCADE'); process.env.LBP_PER_USD = '89500'; }
 });
 after(async () => {
-  if (server) await new Promise(resolve => server.close(resolve));
-  if (pool) await pool.end();
+  if (server) 
+  {
+    await new Promise(resolve => server.close(resolve));
+  } 
+  if (pool)
+  {
+    await pool.end();
+  } 
+     
   if (admin) { await admin.query(`DROP SCHEMA "${schema}" CASCADE`); await admin.end(); }
   await defaultDb.end();
 });

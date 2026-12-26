@@ -47,10 +47,20 @@ function createTransactionsRouter(db = defaultDb, guards = [authenticate, syncUs
 
   router.get('/', async (req, res) => {
     const { type = 'all' } = req.query;
-    if (!['all', 'income', 'expense'].includes(type)) throw badRequest('Unknown transaction type.');
+    if (!['all', 'income', 'expense'].includes(type))
+    {
+      throw badRequest('Unknown transaction type.');
+    }
+       
     const { search = '', category: selectedCategory = '' } = req.query;
-    if (typeof search !== 'string' || search.length > 180) throw badRequest('Search must be 180 characters or fewer.');
-    if (typeof selectedCategory !== 'string' || selectedCategory.length > 120) throw badRequest('Category must be 120 characters or fewer.');
+    if (typeof search !== 'string' || search.length > 180)
+    {
+      throw badRequest('Search must be 180 characters or fewer.');
+    } 
+    if (typeof selectedCategory !== 'string' || selectedCategory.length > 120)
+    {
+      throw badRequest('Category must be 120 characters or fewer.');
+    } 
     const page = integer(req.query.page, 1, 1000000);
     const limit = integer(req.query.limit, 25, 100);
     const range = dateRange(req.query);
@@ -62,11 +72,13 @@ function createTransactionsRouter(db = defaultDb, guards = [authenticate, syncUs
     }
     const historyValues = [...values];
     let historyWhere = where;
-    if (type !== 'all') {
+    if (type !== 'all') 
+    {
       historyValues.push(type);
       historyWhere += ` AND type = $${historyValues.length}`;
     }
-    if (selectedCategory) {
+    if (selectedCategory) 
+    {
       historyValues.push(selectedCategory);
       historyWhere += ` AND LOWER(${category}) = LOWER($${historyValues.length})`;
     }

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Wallet } from 'lucide-react'
 import { DollarSign } from 'lucide-react'
 import { PieChartIcon } from 'lucide-react'
-import { PieChart, Pie, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { PieChart, Pie, Tooltip } from "recharts";
 import * as DashBoardStyles from "../styles/DashboardPageStyle"
 import toast from 'react-hot-toast'
 import { useWallet } from '../hooks/useWallet'
@@ -13,20 +13,13 @@ import BudgetPanel from '../components/BudgetPanel'
 import TransactionHistory from '../components/TransactionHistory'
 
 export default function DashBoardPage() {
-  //placeholder code
-  const ddata = [
-   { name: "Housing", value: 1200 },
-   { name: "Food", value: 450 },
-   { name: "Transport", value: 300 },
-   { name: "Savings", value: 550 },
-  ];
 
   
-
   const [month, setMonth] = useState(() => beirutDate().slice(0, 7))
   const [type, setType] = useState('all')
   const [category, setCategory] = useState('')
   const [search, setSearch] = useState('')
+  
   const [page, setPage] = useState(1)
   const [editing, setEditing] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -40,10 +33,16 @@ export default function DashBoardPage() {
     "from-slate-200 via-slate-100 to-white p-7 ",
     "shadow-[0_12px_32px_-16px_rgba(15,23,42,0.35)] sm:p-8"  
   ].join(" ");
-  const changeMonth = value => {
-    if (!/^\d{4}-\d{2}$/.test(value) || value < '1900-01') return
+  const changeMonth = value => 
+  {
+    if (!/^\d{4}-\d{2}$/.test(value) || value < '1900-01')
+    {
+        return
+    } 
     setMonth(value); setPage(1); setEditing(null); setDeleteError('')
   }
+
+ 
 
   //const displayexpneses = 
 
@@ -161,35 +160,6 @@ export default function DashBoardPage() {
             sm:text-5xl ${Number(data.totals.balance) < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{money(data.totals.balance)}</p>
         </article>
         {/*Expenses Displayer*/}
-        <article aria-labelledby="pie-chart-section"
-       className={ViewingMonth}>
-        <div>
-          <h2 className='text-sm font-medium text-slate-600'>Pie Chart Expenses</h2>
-          <PieChartIcon size={28} className='text-blue-600' aria-hidden='true'></PieChartIcon>
-        </div>
-        <div id="pie-chart-expenses">
-         <div>
-          <ResponsiveContainer width={100}>
-           <PieChart style={{ width: '100%', aspectRatio: 1.618, maxWidth: 800, margin: 'auto' }} responsive data={data}>
-            <Pie
-            data={ddata}
-            dataKey={"value"}
-            nameKey={"name"}
-            cx="50%"
-            cy="50%"
-            fill="#8884d8"
-            outerRadius={100}
-            label
-            >
-              
-            </Pie>
-            <Tooltip />
-            <Legend />
-           </PieChart>
-          </ResponsiveContainer>
-          </div>
-        </div>
-      </article>
         <article aria-labelledby='wallet-Expenses-label'
          className={DashBoardStyles.Wallet_Expneses_label}
          >
@@ -205,6 +175,34 @@ export default function DashBoardPage() {
               {money(data.totals.balance)}
             </p>
         </article>
+        <article aria-labelledby="pie-chart-section"
+       className={ViewingMonth}>
+        <div>
+          <h2 className='text-sm font-medium text-slate-600'>Pie Chart Expenses</h2>
+          <PieChartIcon size={28} className='text-blue-600' aria-hidden='true'></PieChartIcon>
+        </div>
+        <div id="pie-chart-expenses">
+         <div>
+           <PieChart style={{ width: '100%', aspectRatio: 1.618, maxWidth: 800,height: '0%', margin: 'auto' }}>
+            <Pie
+            data={
+              data.transactions
+            }
+            dataKey="value"
+            cx="50%"
+            cy="50%" 
+            outerRadius="50%"
+            fill="#8884d8"
+            stroke="white"
+            />
+            <Tooltip/>
+           </PieChart>
+          
+          {/*idk what to do*/}
+          </div>
+        </div>
+      </article>
+        
   
       </>}
       <div className="grid
