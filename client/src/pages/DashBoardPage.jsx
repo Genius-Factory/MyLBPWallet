@@ -1,8 +1,6 @@
 import { useRef, useState } from 'react'
-import { Wallet } from 'lucide-react'
-import { DollarSign } from 'lucide-react'
-import { PieChartIcon } from 'lucide-react'
-import { PieChart, Pie, Tooltip } from "recharts";
+import { DollarSign, Wallet } from 'lucide-react'
+import MonthlyCharts from '../components/MonthlyCharts'
 import * as DashBoardStyles from "../styles/DashboardPageStyle"
 import toast from 'react-hot-toast'
 import { useWallet } from '../hooks/useWallet'
@@ -13,8 +11,6 @@ import BudgetPanel from '../components/BudgetPanel'
 import TransactionHistory from '../components/TransactionHistory'
 
 export default function DashBoardPage() {
-
-  
   const [month, setMonth] = useState(() => beirutDate().slice(0, 7))
   const [type, setType] = useState('all')
   const [category, setCategory] = useState('')
@@ -26,13 +22,6 @@ export default function DashBoardPage() {
   const [deleteError, setDeleteError] = useState('')
   const deleting = useRef(false)
   const { api, data, loading, error, refresh } = useWallet(month, type, category, search, page)
-  //styles
-  const ViewingMonth = [
-    "relative isolate w-full max-w-md",
-    "overflow-hidden rounded-3xl border border-white bg-gradient-to-br ",
-    "from-slate-200 via-slate-100 to-white p-7 ",
-    "shadow-[0_12px_32px_-16px_rgba(15,23,42,0.35)] sm:p-8"  
-  ].join(" ");
   const changeMonth = value => 
   {
     if (!/^\d{4}-\d{2}$/.test(value) || value < '1900-01')
@@ -41,10 +30,6 @@ export default function DashBoardPage() {
     } 
     setMonth(value); setPage(1); setEditing(null); setDeleteError('')
   }
-
- 
-
-  //const displayexpneses = 
 
   const saved = transactionMonth => {
     setEditing(null); setPage(1); setType('all'); setCategory(''); setSearch('')
@@ -144,66 +129,24 @@ export default function DashBoardPage() {
           </p>
           }
 
-        {/*Income Displayer*/}
-        <article aria-labelledby="wallet-balance-label" className={DashBoardStyles.ArticaleBalance}>
-          <div aria-hidden="true" className={DashBoardStyles.Pointer_Holder} />
-          <div className="flex items-center justify-between gap-4">
-            <h2 id="wallet-balance-label" className="text-sm font-medium text-slate-600">Balance</h2>
-            <Wallet size={28} className="text-blue-600" aria-hidden="true" />
-          </div>
-          <p className={`mt-10 
-            break-all 
-            text-4xl 
-            font-semibold 
-            tracking-tight 
-            tabular-nums 
-            sm:text-5xl ${Number(data.totals.balance) < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{money(data.totals.balance)}</p>
-        </article>
-        {/*Expenses Displayer*/}
-        <article aria-labelledby='wallet-Expenses-label'
-         className={DashBoardStyles.Wallet_Expneses_label}
-         >
-            {/*Expenses Displayer*/}
-            <div aria-hidden="true" className={DashBoardStyles.Expenses_Pointer}></div>
-            <div className='flex items-center justify-between'>
-              <h2 id="wallet-balance-label" className="text-sm font-medium text-slate-600">
-                Expenses
-              </h2>
-              <DollarSign size={28} className='text-blue-600' aria-hidden='true'></DollarSign>
-            </div>
-            <p className={DashBoardStyles.Expenses_Displayer_Label}>
-              {money(data.totals.balance)}
-            </p>
-        </article>
-        <article aria-labelledby="pie-chart-section"
-       className={ViewingMonth}>
-        <div>
-          <h2 className='text-sm font-medium text-slate-600'>Pie Chart Expenses</h2>
-          <PieChartIcon size={28} className='text-blue-600' aria-hidden='true'></PieChartIcon>
+        <div className="grid gap-6 sm:grid-cols-2">
+          {[
+            { label: 'Balance', amount: data.totals.balance, Icon: Wallet, color: Number(data.totals.balance) < 0 ? 'text-rose-600' : 'text-emerald-600' },
+            { label: 'Expenses', amount: data.totals.expenses, Icon: DollarSign, color: 'text-rose-600' },
+          ].map(({ label, amount, Icon, color }) => (
+            <article key={label} aria-label={label} className={DashBoardStyles.summaryCard}>
+              <div aria-hidden="true" className={DashBoardStyles.Pointer_Holder} />
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="text-sm font-medium text-slate-600">{label}</h2>
+                <Icon size={28} className="text-blue-600" aria-hidden="true" />
+              </div>
+              <p className={`mt-5 break-all text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl ${color}`}>
+                {money(amount)}
+              </p>
+            </article>
+          ))}
         </div>
-        <div id="pie-chart-expenses">
-         <div>
-           <PieChart style={{ width: '100%', aspectRatio: 1.618, maxWidth: 800,height: '0%', margin: 'auto' }}>
-            <Pie
-            data={
-              data.transactions
-            }
-            dataKey="value"
-            cx="50%"
-            cy="50%" 
-            outerRadius="50%"
-            fill="#8884d8"
-            stroke="white"
-            />
-            <Tooltip/>
-           </PieChart>
-          
-          {/*idk what to do*/}
-          </div>
-        </div>
-      </article>
-        
-  
+        <MonthlyCharts totals={data.totals} expenseCategories={data.expenseCategories} />
       </>}
       <div className="grid
        items-stretch 
