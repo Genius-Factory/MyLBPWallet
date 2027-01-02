@@ -47,6 +47,12 @@ async function fixture(page, options = {}) {
     const month = url.searchParams.get('month')
     if (options.slowMonth === month) await new Promise(resolve => setTimeout(resolve, 500))
     const matching = transactions.filter(item => item.date.startsWith(month))
+    const byCategory = new Map()
+    for (const item of matching.filter(item => item.type === 'expense')) {
+      const name = item.category || 'Uncategorized'
+      const usd = Number(item.amount) / (item.currency === 'LBP' ? item.lbp_per_usd : 1)
+      byCategory.set(name, (byCategory.get(name) || 0) + usd)
+    }
     const income = matching.filter(item => item.type === 'income').reduce((sum, item) => sum + Number(item.amount) / (item.currency === 'LBP' ? 89500 : 1), 0)
     const expenses = matching.filter(item => item.type === 'expense').reduce((sum, item) => sum + Number(item.amount) / (item.currency === 'LBP' ? 89500 : 1), 0)
     const type = url.searchParams.get('type')
@@ -58,6 +64,7 @@ async function fixture(page, options = {}) {
       .filter(item => !search || item.title.toLowerCase().includes(search))
       .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
     return respond({
+      expenseCategories: Array.from(byCategory, ([category, amount]) => ({ category, amount: amount.toFixed(2) })),
       transactions: visible, totals: {
         income: income.toFixed(2), expenses: expenses.toFixed(2), balance: (income - expenses).toFixed(2),
         incomeLbp: String(income * 89500), expensesLbp: String(expenses * 89500), balanceLbp: String((income - expenses) * 89500),
@@ -77,6 +84,40 @@ async function openTracker(page) {
   await page.goto('/dashboard')
   await page.getByLabel('Viewing month').fill('2026-09')
   await expect(page.getByRole('heading', { name: 'Transaction history' })).toBeVisible()
+}
+for (const width of [1280, 390]) {
+  test(`monthly charts follow transactions and month at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await fixture(page)
+    await openTracker(page)
+    const pie = page.getByRole('region', { name: 'Expenses by category' })
+    const bars = page.getByRole('region', { name: 'Income vs expenses' })
+    await expect(pie.locator('path.recharts-sector')).toBeVisible()
+    await expect(pie).toContainText('Food$50.00')
+    await expect(pie).not.toContainText('Salary')
+    await expect(bars).toContainText('Income$1,200.00')
+    await page.getByRole('combobox', { name: 'Currency' }).selectOption('USD')
+    await page.getByLabel('Description', { exact: true }).fill('Taxi')
+    await page.getByLabel('Amount', { exact: true }).fill('10')
+    await page.getByRole('button', { name: 'Add expense', exact: true }).click()
+    await expect(pie.locator('path.recharts-sector')).toHaveCount(2)
+    await expect(bars).toContainText('Expenses$60.00')
+    await expect(page.getByRole('article', { name: 'Expenses' })).toContainText('$60.00')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    await page.locator('main').screenshot({ path: `../.artifacts/charts-${width}.png` })
+    await page.getByRole('button', { name: 'Edit Taxi' }).click()
+    await page.getByLabel('Amount', { exact: true }).fill('25')
+    await page.getByRole('button', { name: 'Save changes' }).click()
+    await expect(pie).toContainText('$25.00')
+    await expect(bars).toContainText('Expenses$75.00')
+    await page.getByRole('button', { name: 'Delete Taxi' }).click()
+    await page.getByRole('button', { name: 'Delete entry', exact: true }).click()
+    await expect(bars).toContainText('Expenses$50.00')
+    await expect(pie.locator('path.recharts-sector')).toHaveCount(1)
+    await page.getByLabel('Viewing month').fill('2026-10')
+    await expect(pie).toContainText('No expenses for this month.')
+    await expect(bars).toContainText('Income$0.00Expenses$0.00')
+  })
 }
 test('desktop overview, filter, editing, deletion confirmation and persistence', async ({ page }) => {
   await fixture(page)
@@ -112,7 +153,7 @@ test('transaction filters combine, can be cleared, and do not change monthly tot
   await expect(page.getByText('$1,200.00', { exact: true })).toBeVisible()
 
   await page.getByRole('combobox', { name: 'Show' }).selectOption('expense')
-  await page.getByLabel('Category').selectOption('Food')
+  await page.getByRole('combobox', { name: 'Category' }).selectOption('Food')
   await page.getByLabel('Search transactions').fill('grocer')
   await expect(page.getByRole('button', { name: 'Edit Groceries' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Edit Monthly salary' })).toHaveCount(0)

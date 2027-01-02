@@ -110,6 +110,7 @@ testCase('mixed currencies use saved decimal rates, filters do not change monthl
   const result = await request('/transactions?month=2026-09&type=expense&category=Groceries&search=grocer');
   assert.equal(result.data.totals.income, '100.00');
   assert.equal(result.data.totals.expenses, '10.00');
+  assert.deepEqual(result.data.expenseCategories, [{ category: 'Groceries', amount: '10.00' }]);
   assert.equal(result.data.totals.balance, '90.00');
   assert.equal(result.data.totals.balanceLbp, '8055000.00');
   assert.equal(result.data.transactions[0].lbp_per_usd, '89500.000000');
@@ -117,6 +118,20 @@ testCase('mixed currencies use saved decimal rates, filters do not change monthl
   assert.equal(result.data.totals.transactionCount, 2);
   assert.deepEqual(result.data.categories.sort(), ['Groceries', 'Salary']);
   assert.equal(result.data.rate.lbpPerUsd, '100000');
+});
+
+testCase('expense categories reconcile fractional cents across filters and months', async () => {
+  for (const title of ['Groceries', 'Fuel']) {
+    await request('/transactions', { method: 'POST', body: entry({ title, type: 'expense', currency: 'LBP', amount: '1400' }) });
+  }
+  const { data } = await request('/transactions?month=2026-09&type=income');
+  assert.equal(data.transactions.length, 0);
+  assert.equal(data.totals.expenses, '0.03');
+  assert.deepEqual(data.expenseCategories, [
+    { category: 'Fuel', amount: '0.02' },
+    { category: 'Groceries', amount: '0.01' },
+  ]);
+  assert.deepEqual((await request('/transactions?month=2026-10')).data.expenseCategories, []);
 });
 
 testCase('category matching is case-insensitive, type-safe, and never duplicates paginated history', async () => {
@@ -140,6 +155,8 @@ testCase('category matching is case-insensitive, type-safe, and never duplicates
     assert.equal(first.transactions[0].category, 'Test Food');
     assert.equal(first.transactions[0].category_id, null);
     assert.equal(first.totals.expenses, '105.00');
+    assert.deepEqual(first.expenseCategories, [{ category: 'Test Food', amount: '105.00' }]);
+    assert.deepEqual(second.expenseCategories, first.expenseCategories);
     assert.equal(first.totals.income, '100.00');
   } finally {
     await pool.query('DELETE FROM categories WHERE id = ANY($1::int[])', [categories.rows.map(row => row.id)]);
@@ -188,6 +205,7 @@ testCase('pagination includes more than 50 entries and legacy currencies are fla
   assert.equal(first.pagination.pages, 3);
   assert.equal(first.totals.income, '61.00');
   assert.equal(first.totals.excludedCount, 1);
+  assert.deepEqual(first.expenseCategories, []);
   assert.equal(first.transactions[0].excluded_from_totals, true);
   assert.deepEqual(
     first.transactions.map(({ date, id }) => [date, id]),

@@ -98,7 +98,17 @@ function createTransactionsRouter(db = defaultDb, guards = [authenticate, syncUs
       );
       const count = await client.query(`SELECT COUNT(*)::int AS total FROM transactions WHERE ${historyWhere}`, historyValues);
       const categories = await client.query(
-        `SELECT DISTINCT ${category} AS category FROM transactions WHERE ${where} ORDER BY category`,
+        // Round running totals so fractional LBP conversions reconcile to the monthly cent.
+        `WITH grouped AS (
+           SELECT ${category} AS category,
+             COALESCE(SUM(${usd}) FILTER (WHERE type = 'expense' AND ${supported}), 0) AS amount
+           FROM transactions WHERE ${where} GROUP BY 1
+         ), cumulative AS (
+           SELECT category, ROUND(SUM(amount) OVER (ORDER BY category), 2) AS running
+           FROM grouped
+         )
+         SELECT category, (running - LAG(running, 1, 0) OVER (ORDER BY category))::text AS amount
+         FROM cumulative ORDER BY category`,
         values,
       );
       const summary = await client.query(
@@ -130,6 +140,7 @@ function createTransactionsRouter(db = defaultDb, guards = [authenticate, syncUs
         totals: { ...totals, currency: 'USD', expensesUsd: totals.expenses },
         pagination: { page, limit, total: count.rows[0].total, pages: Math.max(1, Math.ceil(count.rows[0].total / limit)) },
         categories: categories.rows.map(row => row.category),
+        expenseCategories: categories.rows.filter(row => Number(row.amount) > 0),
         rate: { lbpPerUsd: configuredRate(), source: 'configured', historical: 'Transaction totals use saved rates.' },
       });
     } catch (error) {
